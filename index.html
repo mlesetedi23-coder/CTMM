@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cut The Middle Man — Global Sourcing Agent</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --gold:#c9a84c;--gold2:#e8c96a;--dark:#060504;--dark2:#0a0906;
+  --dark3:#0f0d09;--border:#2a2318;--muted:#4a4030;--text:#e8e2d4;
+  --card:#0f0d09;--light-bg:#f5f0e8;--light-text:#1a1508;
+}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--text);font-family:'Georgia',serif;overflow-x:hidden;cursor:none;transition:background 0.4s,color 0.4s}
+body.light{background:var(--light-bg);color:var(--light-text);--dark:#f5f0e8;--dark2:#ede8d8;--dark3:#e5e0cc;--border:#d4c9a8;--muted:#8a7d5e;--card:#ede8d8}
+
+/* CURSOR */
+#cur{position:fixed;width:10px;height:10px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.12s,width 0.2s,height 0.2s;mix-blend-mode:difference}
+#cur-ring{position:fixed;width:32px;height:32px;border:0.5px solid var(--gold);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:left 0.1s,top 0.1s,opacity 0.3s;opacity:0.35}
+body.light #cur{mix-blend-mode:normal;background:#1a1508}
+body.light #cur-ring{border-color:#1a1508}
+
+/* PARTICLES */
+#pcanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.3}
+
+/* NAV */
+nav{display:flex;justify-content:space-between;align-items:center;padding:1rem 4vw;border-bottom:0.5px solid var(--border);background:rgba(6,5,4,0.92);backdrop-filter:blur(18px);position:fixed;top:0;width:100%;z-index:500;gap:1rem}
+body.light nav{background:rgba(245,240,232,0.92)}
+.logo{font-size:clamp(0.75rem,2.5vw,0.9rem);letter-spacing:0.16em;text-transform:uppercase;color:#fff;white-space:nowrap;cursor:none}
+body.light .logo{color:#1a1508}
+.logo span{color:var(--gold)}
+.nav-links{display:flex;gap:clamp(0.8rem,2vw,1.8rem);list-style:none;align-items:center}
+.nav-links a{color:#665e4e;font-size:clamp(0.65rem,1.5vw,0.75rem);text-decoration:none;letter-spacing:0.1em;text-transform:uppercase;transition:color 0.25s;font-family:'Georgia',serif;cursor:none;white-space:nowrap}
+.nav-links a:hover,.nav-links a.active{color:var(--gold)}
+.nav-cta{background:var(--gold);color:#080808;border:none;padding:0.5rem clamp(0.8rem,2vw,1.2rem);font-size:clamp(0.62rem,1.5vw,0.72rem);letter-spacing:0.1em;text-transform:uppercase;cursor:none;font-family:'Georgia',serif;font-weight:700;transition:background 0.3s;white-space:nowrap;flex-shrink:0}
+.nav-cta:hover{background:var(--gold2)}
+.hamburger{display:none;flex-direction:column;gap:4px;cursor:none;padding:4px}
+.hamburger span{width:20px;height:1px;background:var(--gold);display:block;transition:all 0.3s}
+.mobile-menu{display:none;position:fixed;top:60px;left:0;right:0;background:rgba(6,5,4,0.98);backdrop-filter:blur(20px);border-bottom:0.5px solid var(--border);z-index:499;padding:1.5rem 1.2rem;flex-direction:column;gap:1.2rem}
+body.light .mobile-menu{background:rgba(245,240,232,0.98)}
+.mobile-menu.open{display:flex}
+.mobile-menu a{color:#665e4e;font-size:0.85rem;text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;cursor:none;padding:0.5rem 0;border-bottom:0.5px solid var(--border)}
+.mobile-menu a:hover,.mobile-menu a.active{color:var(--gold)}
+
+/* PAGES */
+.page{display:none;min-height:100vh;padding-top:62px}
+.page.active{display:block}
+
+/* ============ LANDING ============ */
+.hero{position:relative;min-height:calc(100vh - 62px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 4vw 2rem;text-align:center;overflow:hidden}
+.hero-eyebrow{font-size:clamp(0.6rem,1.5vw,0.72rem);letter-spacing:0.22em;color:var(--gold);text-transform:uppercase;margin-bottom:1.5rem;opacity:0;transform:translateY(16px);transition:all 0.7s ease 0.2s}
+.hero-eyebrow.show{opacity:1;transform:translateY(0)}
+.kinetic-title{font-size:clamp(2rem,7vw,4rem);font-weight:400;line-height:1.1;color:#fff;margin-bottom:1.4rem}
+body.light .kinetic-title{color:#1a1508}
+.kw{display:inline-block;opacity:0;transform:translateY(50px);transition:all 0.7s cubic-bezier(0.16,1,0.3,1)}
+.kw.show{opacity:1;transform:translateY(0)}
+.kw.gold{color:var(--gold);font-style:italic}
+.hero-p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;line-height:1.8;margin-bottom:2rem;max-width:520px;opacity:0;transform:translateY(16px);transition:all 0.7s ease 0.85s}
+.hero-p.show{opacity:1;transform:translateY(0)}
+.hero-btns{display:flex;gap:0.8rem;flex-wrap:wrap;justify-content:center;opacity:0;transform:translateY(16px);transition:all 0.7s ease 1s}
+.hero-btns.show{opacity:1;transform:translateY(0)}
+.btn-gold{background:var(--gold);color:#080808;border:none;padding:0.9rem clamp(1.2rem,3vw,2rem);font-size:clamp(0.7rem,1.5vw,0.78rem);letter-spacing:0.14em;text-transform:uppercase;cursor:none;font-family:'Georgia',serif;font-weight:700;transition:all 0.3s}
+.btn-gold:hover{background:var(--gold2);transform:translateY(-2px)}
+.btn-out{background:transparent;color:var(--text);border:0.5px solid #3a3020;padding:0.9rem clamp(1.2rem,3vw,2rem);font-size:clamp(0.7rem,1.5vw,0.78rem);letter-spacing:0.1em;text-transform:uppercase;cursor:none;font-family:'Georgia',serif;transition:all 0.3s}
+.btn-out:hover{border-color:var(--gold);color:var(--gold)}
+body.light .btn-out{color:var(--light-text)}
+.globe-wrap{margin-top:2.5rem;position:relative;display:flex;align-items:center;justify-content:center;width:280px;height:280px}
+.globe-ring{position:absolute;width:260px;height:260px;border:0.5px solid #2a2318;border-radius:50%;animation:rp 4s ease-in-out infinite}
+.globe-ring2{position:absolute;width:300px;height:300px;border:0.5px solid #1a1610;border-radius:50%;animation:rp 4s ease-in-out infinite 1.3s}
+.globe-ring3{position:absolute;width:340px;height:340px;border:0.5px solid #110e09;border-radius:50%;animation:rp 4s ease-in-out infinite 2.5s}
+@keyframes rp{0%,100%{opacity:0.35;transform:scale(1)}50%{opacity:0.7;transform:scale(1.02)}}
+
+.ticker-wrap{background:#0d0b08;border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border);overflow:hidden;padding:0.8rem 0;white-space:nowrap;position:relative;z-index:2}
+body.light .ticker-wrap{background:#ede8d8}
+.ticker-inner{display:inline-flex;animation:tick 30s linear infinite}
+.ticker-item{display:inline-flex;align-items:center;gap:0.7rem;padding:0 2rem;font-size:clamp(0.6rem,1.5vw,0.7rem);letter-spacing:0.13em;text-transform:uppercase;color:#665e4e}
+.ticker-item span{color:var(--gold)}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.5px;background:var(--border);position:relative;z-index:2}
+.stat{background:var(--dark2);padding:clamp(1rem,3vw,2rem) 0.5rem;text-align:center}
+.stat-n{font-size:clamp(1.5rem,4vw,2.5rem);font-weight:400;color:var(--gold);font-family:'Georgia',serif;display:block}
+.stat-l{font-size:clamp(0.55rem,1.3vw,0.68rem);letter-spacing:0.1em;text-transform:uppercase;color:#4a4030;display:block;margin-top:0.3rem;line-height:1.4}
+
+/* DIVIDER */
+.div-line{display:flex;align-items:center;gap:1rem;padding:0 4vw;margin:3rem 0 0}
+.dl{flex:1;height:0.5px;background:#1e1a12}
+body.light .dl{background:#c8c0a0}
+.dd{width:5px;height:5px;background:var(--gold);transform:rotate(45deg);flex-shrink:0;animation:dp 2s ease-in-out infinite}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:0.3}}
+.dt{font-size:clamp(0.55rem,1.3vw,0.65rem);letter-spacing:0.18em;text-transform:uppercase;color:#443c2c;white-space:nowrap}
+
+/* CATEGORIES (landing preview) */
+.section{padding:clamp(2rem,5vw,4rem) 4vw;position:relative;z-index:2}
+.sec-label{font-size:clamp(0.58rem,1.3vw,0.65rem);letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.5rem}
+.sec-title{font-size:clamp(1.3rem,4vw,2rem);font-weight:400;color:#fff;margin-bottom:0.3rem}
+body.light .sec-title{color:#1a1508}
+.sec-sub{font-size:clamp(0.78rem,1.8vw,0.9rem);color:#4a4030;margin-bottom:1.8rem;line-height:1.6}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.5px;background:var(--border)}
+.cat-card{background:var(--dark3);padding:1.4rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.6rem;cursor:none;transition:background 0.25s;text-align:center;position:relative;overflow:hidden}
+.cat-card::before{content:'';position:absolute;top:0;left:0;width:2px;height:0;background:var(--gold);transition:height 0.35s}
+.cat-card:hover::before{height:100%}
+.cat-card:hover{background:#14100a}
+body.light .cat-card{background:var(--card)}
+body.light .cat-card:hover{background:#e0dac8}
+.cat-icon{width:54px;height:54px;border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;transition:border-color 0.3s}
+.cat-card:hover .cat-icon{border-color:var(--gold)}
+.cat-name{font-size:clamp(0.72rem,1.5vw,0.85rem);color:var(--text);letter-spacing:0.04em;font-weight:400}
+body.light .cat-name{color:var(--light-text)}
+.cat-sub{font-size:0.65rem;color:#4a4030;line-height:1.3}
+.cat-badge{font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);border:0.5px solid #3a2e18;padding:0.15rem 0.5rem}
+
+.glass-banner{background:rgba(201,168,76,0.05);border:0.5px solid rgba(201,168,76,0.22);padding:clamp(1rem,3vw,1.8rem);display:flex;align-items:center;gap:1.2rem;margin-top:0.5px;backdrop-filter:blur(10px);flex-wrap:wrap}
+.glass-icon{width:50px;height:50px;border:0.5px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:1.3rem;flex-shrink:0}
+.glass-text h3{font-size:clamp(0.85rem,2vw,1rem);color:var(--text);margin-bottom:0.25rem}
+body.light .glass-text h3{color:var(--light-text)}
+.glass-text p{font-size:clamp(0.72rem,1.5vw,0.8rem);color:#4a4030;line-height:1.5}
+.glass-btn{margin-left:auto;background:transparent;border:0.5px solid var(--gold);color:var(--gold);padding:0.6rem 1.2rem;font-size:clamp(0.62rem,1.3vw,0.7rem);letter-spacing:0.1em;text-transform:uppercase;cursor:none;font-family:'Georgia',serif;white-space:nowrap;transition:all 0.3s}
+.glass-btn:hover{background:var(--gold);color:#080808}
+
+.flags-section{padding:clamp(1.5rem,3vw,2.5rem) 4vw;background:var(--dark2);border-top:0.5px solid var(--border);position:relative;z-index:2}
+.flags-scroll{overflow:hidden;margin-top:1rem}
+.flags-inner{display:inline-flex;gap:1rem;animation:fs 22s linear infinite}
+.flags-inner:hover{animation-play-state:paused}
+.flag-it{display:flex;flex-direction:column;align-items:center;gap:0.35rem;flex-shrink:0;cursor:none;transition:transform 0.2s}
+.flag-it:hover{transform:translateY(-3px)}
+.flag-box{width:46px;height:30px;border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:border-color 0.3s}
+.flag-it:hover .flag-box{border-color:var(--gold)}
+.flag-n{font-size:0.55rem;letter-spacing:0.08em;text-transform:uppercase;color:#3a3020;transition:color 0.2s}
+.flag-it:hover .flag-n{color:var(--gold)}
+@keyframes fs{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ============ HOW IT WORKS ============ */
+.hiw-hero{background:var(--dark2);border-bottom:0.5px solid var(--border);padding:clamp(3rem,6vw,5rem) 4vw;position:relative;overflow:hidden}
+.hiw-hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:400;color:#fff;margin-bottom:0.8rem}
+body.light .hiw-hero h1{color:#1a1508}
+.hiw-hero p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;max-width:560px;line-height:1.8}
+.process-flow{padding:clamp(2rem,5vw,4rem) 4vw}
+.process-step{display:grid;grid-template-columns:60px 1fr;gap:2rem;margin-bottom:3rem;position:relative;padding-bottom:3rem;border-bottom:0.5px solid var(--border)}
+.process-step:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.step-left{display:flex;flex-direction:column;align-items:center;gap:0.8rem}
+.step-circle{width:52px;height:52px;border:0.5px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:1.1rem;font-family:'Georgia',serif;flex-shrink:0;position:relative}
+.step-line{width:1px;height:100%;background:var(--border);flex:1}
+.step-right h3{font-size:clamp(1rem,2.5vw,1.3rem);font-weight:400;color:#fff;margin-bottom:0.6rem;letter-spacing:0.03em}
+body.light .step-right h3{color:#1a1508}
+.step-right p{font-size:clamp(0.8rem,1.8vw,0.9rem);color:#665e4e;line-height:1.8;margin-bottom:1rem}
+.step-note{background:rgba(201,168,76,0.06);border:0.5px solid rgba(201,168,76,0.2);padding:0.8rem 1rem;font-size:clamp(0.72rem,1.5vw,0.8rem);color:#a08040;font-style:italic;line-height:1.6}
+.hiw-faq{background:var(--dark2);border-top:0.5px solid var(--border);padding:clamp(2rem,5vw,4rem) 4vw}
+.faq-item{border-bottom:0.5px solid var(--border);padding:1.2rem 0;cursor:none}
+.faq-q{display:flex;justify-content:space-between;align-items:center;font-size:clamp(0.82rem,1.8vw,0.95rem);color:var(--text);letter-spacing:0.03em;gap:1rem}
+body.light .faq-q{color:var(--light-text)}
+.faq-icon{color:var(--gold);font-size:1.2rem;flex-shrink:0;transition:transform 0.3s}
+.faq-item.open .faq-icon{transform:rotate(45deg)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height 0.4s ease,padding 0.3s;font-size:clamp(0.78rem,1.5vw,0.85rem);color:#665e4e;line-height:1.8}
+.faq-item.open .faq-a{max-height:200px;padding-top:0.8rem}
+
+/* ============ ORDER PAGE ============ */
+.order-hero{background:var(--dark2);border-bottom:0.5px solid var(--border);padding:clamp(3rem,6vw,5rem) 4vw}
+.order-hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:400;color:#fff;margin-bottom:0.8rem}
+body.light .order-hero h1{color:#1a1508}
+.order-hero p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;max-width:560px;line-height:1.8}
+.order-body{padding:clamp(2rem,5vw,4rem) 4vw;display:grid;grid-template-columns:1fr;gap:2rem;max-width:1100px}
+@media(min-width:768px){.order-body{grid-template-columns:1.4fr 1fr}}
+.order-form-wrap{border:0.5px solid var(--border);padding:clamp(1.5rem,3vw,2.5rem);position:relative}
+.order-form-wrap::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.order-form-wrap h2{font-size:clamp(1rem,2.5vw,1.3rem);font-weight:400;color:#fff;margin-bottom:0.3rem}
+body.light .order-form-wrap h2{color:#1a1508}
+.order-form-wrap>p{font-size:clamp(0.72rem,1.5vw,0.8rem);color:#4a4030;margin-bottom:1.5rem}
+.f-grid{display:grid;grid-template-columns:1fr;gap:0.8rem}
+@media(min-width:480px){.f-grid{grid-template-columns:1fr 1fr}}
+.f-full{grid-column:1/-1}
+.f-group{display:flex;flex-direction:column;gap:0.35rem}
+.f-group label{font-size:clamp(0.58rem,1.2vw,0.65rem);letter-spacing:0.13em;text-transform:uppercase;color:#4a4030;transition:color 0.3s}
+.f-group:focus-within label{color:var(--gold)}
+.f-group input,.f-group select,.f-group textarea{background:var(--dark);border:0.5px solid var(--border);color:var(--text);padding:0.75rem 1rem;font-size:clamp(0.8rem,1.8vw,0.88rem);outline:none;font-family:'Georgia',serif;width:100%;transition:border-color 0.3s}
+body.light .f-group input,body.light .f-group select,body.light .f-group textarea{background:#e8e4d8;color:var(--light-text)}
+.f-group input:focus,.f-group select:focus,.f-group textarea:focus{border-color:var(--gold)}
+.f-group select option{background:#0a0906}
+.f-group textarea{resize:vertical;min-height:90px}
+.f-submit{background:var(--gold);color:#080808;border:none;padding:1rem 0;font-size:clamp(0.72rem,1.5vw,0.8rem);font-weight:700;letter-spacing:0.16em;text-transform:uppercase;cursor:none;width:100%;margin-top:0.8rem;font-family:'Georgia',serif;transition:all 0.3s}
+.f-submit:hover{background:var(--gold2);transform:translateY(-1px)}
+.order-sidebar{display:flex;flex-direction:column;gap:1.2rem}
+.sidebar-card{border:0.5px solid var(--border);padding:1.5rem;background:var(--dark3)}
+body.light .sidebar-card{background:var(--card)}
+.sidebar-card h3{font-size:clamp(0.82rem,1.8vw,0.92rem);color:var(--text);margin-bottom:1rem;letter-spacing:0.05em;border-bottom:0.5px solid var(--border);padding-bottom:0.6rem}
+body.light .sidebar-card h3{color:var(--light-text)}
+.sidebar-row{display:flex;align-items:flex-start;gap:0.8rem;margin-bottom:0.8rem;font-size:clamp(0.72rem,1.5vw,0.8rem);color:#665e4e;line-height:1.6}
+.sidebar-icon{color:var(--gold);font-size:1rem;flex-shrink:0;margin-top:1px}
+.payment-opts{display:flex;flex-direction:column;gap:0.6rem}
+.pay-opt{display:flex;align-items:center;gap:0.8rem;padding:0.7rem;border:0.5px solid var(--border);background:var(--dark2);font-size:clamp(0.72rem,1.5vw,0.8rem);color:#665e4e}
+body.light .pay-opt{background:#e0dac8}
+.pay-icon{font-size:1rem;flex-shrink:0}
+
+/* ============ PRODUCTS ============ */
+.prod-hero{background:var(--dark2);border-bottom:0.5px solid var(--border);padding:clamp(3rem,6vw,5rem) 4vw}
+.prod-hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:400;color:#fff;margin-bottom:0.8rem}
+body.light .prod-hero h1{color:#1a1508}
+.prod-hero p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;max-width:560px;line-height:1.8}
+.cat-tabs{display:flex;overflow-x:auto;gap:0;border-bottom:0.5px solid var(--border);-webkit-overflow-scrolling:touch;scrollbar-width:none;background:var(--dark2)}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tab{flex-shrink:0;padding:0.8rem 1.4rem;font-size:clamp(0.65rem,1.5vw,0.75rem);letter-spacing:0.08em;color:#665e4e;border-bottom:2px solid transparent;cursor:none;white-space:nowrap;transition:all 0.2s;font-family:'Georgia',serif;background:transparent;border-top:none;border-left:none;border-right:none}
+.cat-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0.5px;background:var(--border);padding:0 4vw;margin-top:0}
+.prod-card{background:var(--dark3);padding:1.5rem 1rem;display:flex;flex-direction:column;align-items:center;gap:0.7rem;cursor:none;transition:background 0.25s;text-align:center;position:relative;overflow:hidden}
+.prod-card:hover{background:#14100a}
+body.light .prod-card{background:var(--card)}
+body.light .prod-card:hover{background:#e0dac8}
+.prod-card::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:0;height:1px;background:var(--gold);transition:width 0.4s}
+.prod-card:hover::after{width:80%}
+.prod-icon{width:64px;height:64px;border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.6rem;transition:border-color 0.3s}
+.prod-card:hover .prod-icon{border-color:var(--gold)}
+.prod-name{font-size:clamp(0.78rem,1.8vw,0.9rem);color:var(--text);letter-spacing:0.04em}
+body.light .prod-name{color:var(--light-text)}
+.prod-desc{font-size:clamp(0.65rem,1.3vw,0.72rem);color:#4a4030;line-height:1.5}
+.prod-badge{font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);border:0.5px solid #3a2e18;padding:0.15rem 0.5rem}
+.prod-cta{display:inline-block;margin-top:0.4rem;font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);text-decoration:none;cursor:none;opacity:0;transition:opacity 0.2s}
+.prod-card:hover .prod-cta{opacity:1}
+
+/* ============ ABOUT ============ */
+.about-hero{padding:clamp(3rem,6vw,5rem) 4vw;background:var(--dark2);border-bottom:0.5px solid var(--border);display:grid;grid-template-columns:1fr;gap:2.5rem}
+@media(min-width:768px){.about-hero{grid-template-columns:1fr 1fr}}
+.about-hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:400;color:#fff;margin-bottom:1rem}
+body.light .about-hero h1{color:#1a1508}
+.about-hero p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;line-height:1.9}
+.about-model{padding:clamp(2rem,5vw,4rem) 4vw;display:grid;grid-template-columns:1fr;gap:2rem}
+@media(min-width:600px){.about-model{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.about-model{grid-template-columns:repeat(3,1fr)}}
+.model-card{border:0.5px solid var(--border);padding:1.8rem;position:relative;overflow:hidden}
+body.light .model-card{background:var(--card)}
+.model-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform 0.4s}
+.model-card:hover::before{transform:scaleX(1)}
+.model-num{font-size:3rem;font-weight:400;color:#1e1a12;font-family:'Georgia',serif;margin-bottom:0.8rem}
+body.light .model-num{color:#d4c9a8}
+.model-title{font-size:clamp(0.9rem,2vw,1rem);color:var(--text);margin-bottom:0.5rem;letter-spacing:0.03em}
+body.light .model-title{color:var(--light-text)}
+.model-desc{font-size:clamp(0.75rem,1.6vw,0.82rem);color:#665e4e;line-height:1.7}
+.about-values{background:var(--dark2);border-top:0.5px solid var(--border);padding:clamp(2rem,5vw,4rem) 4vw}
+.values-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:1.5rem}
+@media(min-width:480px){.values-grid{grid-template-columns:1fr 1fr}}
+.value-item{display:flex;align-items:flex-start;gap:1rem;padding:1.2rem;border:0.5px solid var(--border)}
+body.light .value-item{background:var(--card)}
+.val-icon{color:var(--gold);font-size:1.2rem;flex-shrink:0;margin-top:2px}
+.val-title{font-size:clamp(0.82rem,1.8vw,0.9rem);color:var(--text);margin-bottom:0.3rem}
+body.light .val-title{color:var(--light-text)}
+.val-desc{font-size:clamp(0.7rem,1.5vw,0.78rem);color:#665e4e;line-height:1.6}
+
+/* ============ CONTACT ============ */
+.contact-body{padding:clamp(3rem,6vw,5rem) 4vw;display:grid;grid-template-columns:1fr;gap:3rem;max-width:1000px}
+@media(min-width:700px){.contact-body{grid-template-columns:1fr 1fr}}
+.contact-info h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:400;color:#fff;margin-bottom:1rem}
+body.light .contact-info h1{color:#1a1508}
+.contact-info p{font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;line-height:1.8;margin-bottom:2rem}
+.contact-method{display:flex;align-items:center;gap:1rem;padding:1rem;border:0.5px solid var(--border);margin-bottom:0.8rem;cursor:none;transition:border-color 0.3s;background:var(--dark3)}
+body.light .contact-method{background:var(--card)}
+.contact-method:hover{border-color:var(--gold)}
+.cm-icon{width:40px;height:40px;border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--gold);flex-shrink:0;transition:all 0.3s}
+.contact-method:hover .cm-icon{border-color:var(--gold);background:rgba(201,168,76,0.1)}
+.cm-label{font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:#4a4030;margin-bottom:0.2rem}
+.cm-value{font-size:clamp(0.8rem,1.8vw,0.9rem);color:var(--text)}
+body.light .cm-value{color:var(--light-text)}
+.contact-form-wrap{border:0.5px solid var(--border);padding:clamp(1.5rem,3vw,2.5rem);position:relative}
+.contact-form-wrap::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.contact-form-wrap h2{font-size:clamp(1rem,2.5vw,1.2rem);font-weight:400;color:#fff;margin-bottom:0.3rem}
+body.light .contact-form-wrap h2{color:#1a1508}
+.contact-form-wrap>p{font-size:clamp(0.72rem,1.5vw,0.8rem);color:#4a4030;margin-bottom:1.5rem}
+
+/* ============ TRACKING ============ */
+.track-body{padding:clamp(3rem,6vw,5rem) 4vw;max-width:700px}
+.track-body h1{font-size:clamp(1.8rem,5vw,2.5rem);font-weight:400;color:#fff;margin-bottom:0.5rem}
+body.light .track-body h1{color:#1a1508}
+.track-body>p{font-size:clamp(0.82rem,1.8vw,0.9rem);color:#665e4e;line-height:1.8;margin-bottom:2rem}
+.track-box{border:0.5px solid var(--border);padding:1.5rem}
+.track-box h3{font-size:clamp(0.88rem,2vw,1rem);color:var(--text);margin-bottom:1rem}
+body.light .track-box h3{color:var(--light-text)}
+.track-input-row{display:flex;gap:0.5rem}
+.track-input-row input{flex:1;background:var(--dark);border:0.5px solid var(--border);color:var(--text);padding:0.75rem 1rem;font-size:0.85rem;outline:none;font-family:'Georgia',serif;transition:border-color 0.3s}
+body.light .track-input-row input{background:#e8e4d8;color:var(--light-text)}
+.track-input-row input:focus{border-color:var(--gold)}
+.track-btn{background:var(--gold);color:#080808;border:none;padding:0.75rem 1.2rem;font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;cursor:none;font-family:'Georgia',serif;white-space:nowrap;transition:background 0.3s}
+.track-btn:hover{background:var(--gold2)}
+.track-info{margin-top:2rem}
+.track-info-item{display:flex;align-items:flex-start;gap:1rem;padding:1rem;border-bottom:0.5px solid var(--border)}
+.track-icon{color:var(--gold);font-size:1rem;flex-shrink:0;margin-top:2px}
+.track-label{font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:#4a4030;margin-bottom:0.2rem}
+.track-val{font-size:clamp(0.78rem,1.6vw,0.85rem);color:var(--text)}
+body.light .track-val{color:var(--light-text)}
+
+/* MODE + REVEAL */
+.mode-btn{position:fixed;bottom:1.5rem;right:1.2rem;width:40px;height:40px;border:0.5px solid var(--gold);background:rgba(6,5,4,0.85);backdrop-filter:blur(8px);color:var(--gold);display:flex;align-items:center;justify-content:center;cursor:none;z-index:200;font-size:1rem;border-radius:50%;transition:all 0.3s}
+.mode-btn:hover{background:var(--gold);color:#080808}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal.show{opacity:1;transform:translateY(0)}
+
+/* FOOTER */
+footer{background:var(--dark);border-top:0.5px solid var(--border);padding:clamp(1.5rem,3vw,2.5rem) 4vw;position:relative;z-index:2}
+body.light footer{background:#ede8d8}
+.foot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:0.5px solid var(--border)}
+.f-logo{font-size:0.82rem;letter-spacing:0.15em;text-transform:uppercase;color:#fff}
+body.light .f-logo{color:#1a1508}
+.f-logo span{color:var(--gold)}
+.f-copy{font-size:0.62rem;color:#2a2318;margin-top:0.3rem}
+body.light .f-copy{color:#8a7d5e}
+.foot-links{display:flex;gap:1.5rem;flex-wrap:wrap}
+.foot-links a{font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:#665e4e;text-decoration:none;cursor:none;transition:color 0.2s}
+.foot-links a:hover{color:var(--gold)}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem}
+.f-contact a{color:var(--gold);text-decoration:none;font-size:0.75rem}
+.f-bottom-copy{font-size:0.62rem;color:#3a3020}
+
+/* RESPONSIVE */
+@media(max-width:680px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .nav-cta{display:none}
+}
+@media(max-width:500px){
+  .stats-row{grid-template-columns:1fr;gap:0.5px}
+  .cat-grid{grid-template-columns:repeat(2,1fr)}
+  .prod-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* SVG PATH ANIMATION */
+.svg-paths{position:absolute;inset:0;pointer-events:none;opacity:0.05;overflow:hidden}
+.svg-paths path{stroke-dasharray:1000;stroke-dashoffset:1000;animation:svgdraw 6s ease forwards}
+@keyframes svgdraw{to{stroke-dashoffset:0}}
+
+/* PAGE TRANSITION */
+.page{animation:pagein 0.5s ease}
+@keyframes pagein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<canvas id="pcanvas"></canvas>
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<button class="mode-btn" id="modeBtn">☀</button>
+
+<!-- NAV -->
+<nav>
+  <div class="logo" onclick="showPage('landing')" style="cursor:none">Cut The <span>Middle Man</span></div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('landing');return false" data-page="landing">Home</a></li>
+    <li><a href="#" onclick="showPage('products');return false" data-page="products">Products</a></li>
+    <li><a href="#" onclick="showPage('howitworks');return false" data-page="howitworks">How it works</a></li>
+    <li><a href="#" onclick="showPage('about');return false" data-page="about">About</a></li>
+    <li><a href="#" onclick="showPage('track');return false" data-page="track">Track order</a></li>
+    <li><a href="#" onclick="showPage('contact');return false" data-page="contact">Contact</a></li>
+  </ul>
+  <button class="nav-cta" onclick="showPage('order')">Place an order</button>
+  <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#" onclick="showPage('landing');toggleMenu();return false" data-page="landing">Home</a>
+  <a href="#" onclick="showPage('products');toggleMenu();return false" data-page="products">Products</a>
+  <a href="#" onclick="showPage('howitworks');toggleMenu();return false" data-page="howitworks">How it works</a>
+  <a href="#" onclick="showPage('about');toggleMenu();return false" data-page="about">About us</a>
+  <a href="#" onclick="showPage('track');toggleMenu();return false" data-page="track">Track order</a>
+  <a href="#" onclick="showPage('contact');toggleMenu();return false" data-page="contact">Contact</a>
+  <a href="#" onclick="showPage('order');toggleMenu();return false" style="color:var(--gold)">Place an order ✦</a>
+</div>
+
+<!-- ============ PAGE: LANDING ============ -->
+<div class="page active" id="page-landing">
+  <section class="hero">
+    <svg class="svg-paths" viewBox="0 0 800 500" preserveAspectRatio="none">
+      <path d="M0,250 Q200,80 400,250 Q600,420 800,250" fill="none" stroke="#c9a84c" stroke-width="1" style="animation-delay:0.5s"/>
+      <path d="M0,350 Q250,150 500,350 Q700,500 800,350" fill="none" stroke="#c9a84c" stroke-width="0.5" style="animation-delay:1s"/>
+    </svg>
+    <div class="hero-eyebrow" id="eyebrow">Global sourcing agent &nbsp;·&nbsp; China to anywhere</div>
+    <h1 class="kinetic-title">
+      <span class="kw" style="transition-delay:0.3s">The world's</span>
+      <span class="kw" style="transition-delay:0.5s">products,</span><br>
+      <span class="kw gold" style="transition-delay:0.7s">at their</span>
+      <span class="kw gold" style="transition-delay:0.9s">source price.</span>
+    </h1>
+    <p class="hero-p" id="herop">We reach into China's supply chain and pull exactly what you need — delivered directly to your freight agent in China. No retail markup. No middleman. Anywhere on the globe.</p>
+    <div class="hero-btns" id="herobtns">
+      <button class="btn-gold" onclick="showPage('order')">Request a product</button>
+      <button class="btn-out" onclick="showPage('howitworks')">How it works →</button>
+    </div>
+    <div class="globe-wrap">
+      <div class="globe-ring3"></div>
+      <div class="globe-ring2"></div>
+      <div class="globe-ring"></div>
+      <canvas id="globe" width="250" height="250"></canvas>
+    </div>
+  </section>
+
+  <div class="ticker-wrap">
+    <div class="ticker-inner">
+      <div class="ticker-item"><span>✦</span>Botswana</div><div class="ticker-item"><span>✦</span>Nigeria</div><div class="ticker-item"><span>✦</span>South Africa</div><div class="ticker-item"><span>✦</span>Kenya</div><div class="ticker-item"><span>✦</span>United Kingdom</div><div class="ticker-item"><span>✦</span>United States</div><div class="ticker-item"><span>✦</span>Australia</div><div class="ticker-item"><span>✦</span>Ethiopia</div><div class="ticker-item"><span>✦</span>Zambia</div><div class="ticker-item"><span>✦</span>Ghana</div><div class="ticker-item"><span>✦</span>Germany</div><div class="ticker-item"><span>✦</span>Canada</div><div class="ticker-item"><span>✦</span>UAE</div><div class="ticker-item"><span>✦</span>France</div><div class="ticker-item"><span>✦</span>Malawi</div><div class="ticker-item"><span>✦</span>Zimbabwe</div>
+      <div class="ticker-item"><span>✦</span>Botswana</div><div class="ticker-item"><span>✦</span>Nigeria</div><div class="ticker-item"><span>✦</span>South Africa</div><div class="ticker-item"><span>✦</span>Kenya</div><div class="ticker-item"><span>✦</span>United Kingdom</div><div class="ticker-item"><span>✦</span>United States</div><div class="ticker-item"><span>✦</span>Australia</div><div class="ticker-item"><span>✦</span>Ethiopia</div><div class="ticker-item"><span>✦</span>Zambia</div><div class="ticker-item"><span>✦</span>Ghana</div><div class="ticker-item"><span>✦</span>Germany</div><div class="ticker-item"><span>✦</span>Canada</div><div class="ticker-item"><span>✦</span>UAE</div><div class="ticker-item"><span>✦</span>France</div><div class="ticker-item"><span>✦</span>Malawi</div><div class="ticker-item"><span>✦</span>Zimbabwe</div>
+    </div>
+  </div>
+
+  <div class="stats-row reveal">
+    <div class="stat"><span class="stat-n" data-target="50" data-suffix="%+">0%</span><span class="stat-l">Average savings vs retail</span></div>
+    <div class="stat"><span class="stat-n" data-target="30" data-suffix="+">0+</span><span class="stat-l">Countries served</span></div>
+    <div class="stat"><span class="stat-n" data-target="24" data-suffix="hr">0hr</span><span class="stat-l">Response time</span></div>
+  </div>
+
+  <div class="div-line reveal"><div class="dl"></div><div class="dd"></div><div class="dt">What we source</div><div class="dd"></div><div class="dl"></div></div>
+
+  <section class="section reveal">
+    <div class="sec-label">Product categories</div>
+    <div class="sec-title">Everything. From anywhere.</div>
+    <div class="sec-sub">Six signature categories — and if it's not listed, we source it anyway.</div>
+    <div class="cat-grid">
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">👗</div><div class="cat-name">Clothing</div><div class="cat-sub">All styles & seasons</div><span class="cat-badge">Popular</span></div>
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">👟</div><div class="cat-name">Shoes</div><div class="cat-sub">Sizes verified</div><span class="cat-badge">Trending</span></div>
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">📱</div><div class="cat-name">Electronics</div><div class="cat-sub">Verified suppliers</div><span class="cat-badge">Verified</span></div>
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">💄</div><div class="cat-name">Skincare</div><div class="cat-sub">Full ingredients</div><span class="cat-badge">Hot</span></div>
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">💊</div><div class="cat-name">Supplements</div><div class="cat-sub">Check import regs</div></div>
+      <div class="cat-card" onclick="showPage('products')"><div class="cat-icon">🕯️</div><div class="cat-name">Candles & Perfume</div><div class="cat-sub">Luxury fragrance</div></div>
+    </div>
+    <div class="glass-banner reveal">
+      <div class="glass-icon">+</div>
+      <div class="glass-text">
+        <h3>Don't see your product?</h3>
+        <p>Furniture, auto parts, sporting goods, tools — if it exists in China, we find it.</p>
+      </div>
+      <button class="glass-btn" onclick="showPage('order')">Request anything</button>
+    </div>
+  </section>
+
+  <div class="flags-section reveal">
+    <div class="sec-label">We serve clients in</div>
+    <div class="flags-scroll" style="margin-top:1rem">
+      <div class="flags-inner">
+        <div class="flag-it"><div class="flag-box">🇧🇼</div><div class="flag-n">Botswana</div></div><div class="flag-it"><div class="flag-box">🇳🇬</div><div class="flag-n">Nigeria</div></div><div class="flag-it"><div class="flag-box">🇿🇦</div><div class="flag-n">S. Africa</div></div><div class="flag-it"><div class="flag-box">🇰🇪</div><div class="flag-n">Kenya</div></div><div class="flag-it"><div class="flag-box">🇬🇧</div><div class="flag-n">UK</div></div><div class="flag-it"><div class="flag-box">🇺🇸</div><div class="flag-n">USA</div></div><div class="flag-it"><div class="flag-box">🇦🇺</div><div class="flag-n">Australia</div></div><div class="flag-it"><div class="flag-box">🇪🇹</div><div class="flag-n">Ethiopia</div></div><div class="flag-it"><div class="flag-box">🇿🇲</div><div class="flag-n">Zambia</div></div><div class="flag-it"><div class="flag-box">🇬🇭</div><div class="flag-n">Ghana</div></div><div class="flag-it"><div class="flag-box">🇩🇪</div><div class="flag-n">Germany</div></div><div class="flag-it"><div class="flag-box">🇨🇦</div><div class="flag-n">Canada</div></div><div class="flag-it"><div class="flag-box">🇲🇼</div><div class="flag-n">Malawi</div></div><div class="flag-it"><div class="flag-box">🇿🇼</div><div class="flag-n">Zimbabwe</div></div><div class="flag-it"><div class="flag-box">🇫🇷</div><div class="flag-n">France</div></div><div class="flag-it"><div class="flag-box">🇦🇪</div><div class="flag-n">UAE</div></div>
+        <div class="flag-it"><div class="flag-box">🇧🇼</div><div class="flag-n">Botswana</div></div><div class="flag-it"><div class="flag-box">🇳🇬</div><div class="flag-n">Nigeria</div></div><div class="flag-it"><div class="flag-box">🇿🇦</div><div class="flag-n">S. Africa</div></div><div class="flag-it"><div class="flag-box">🇰🇪</div><div class="flag-n">Kenya</div></div><div class="flag-it"><div class="flag-box">🇬🇧</div><div class="flag-n">UK</div></div><div class="flag-it"><div class="flag-box">🇺🇸</div><div class="flag-n">USA</div></div><div class="flag-it"><div class="flag-box">🇦🇺</div><div class="flag-n">Australia</div></div><div class="flag-it"><div class="flag-box">🇪🇹</div><div class="flag-n">Ethiopia</div></div><div class="flag-it"><div class="flag-box">🇿🇲</div><div class="flag-n">Zambia</div></div><div class="flag-it"><div class="flag-box">🇬🇭</div><div class="flag-n">Ghana</div></div><div class="flag-it"><div class="flag-box">🇩🇪</div><div class="flag-n">Germany</div></div><div class="flag-it"><div class="flag-box">🇨🇦</div><div class="flag-n">Canada</div></div><div class="flag-it"><div class="flag-box">🇲🇼</div><div class="flag-n">Malawi</div></div><div class="flag-it"><div class="flag-box">🇿🇼</div><div class="flag-n">Zimbabwe</div></div><div class="flag-it"><div class="flag-box">🇫🇷</div><div class="flag-n">France</div></div><div class="flag-it"><div class="flag-box">🇦🇪</div><div class="flag-n">UAE</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="div-line reveal"><div class="dl"></div><div class="dd"></div><div class="dt">Quick process overview</div><div class="dd"></div><div class="dl"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.5px;background:var(--border);margin:2rem 0 0;position:relative;z-index:2" class="reveal">
+    <div style="background:var(--dark3);padding:1.8rem;position:relative;overflow:hidden" class="how-step"><div style="font-size:2.5rem;color:#1a1610;font-family:'Georgia',serif;margin-bottom:0.8rem">01</div><div style="font-size:0.88rem;color:var(--text);margin-bottom:0.4rem">Send your request</div><div style="font-size:0.75rem;color:#4a4030;line-height:1.6">Product specs + freight agent address in China.</div></div>
+    <div style="background:var(--dark3);padding:1.8rem" class="how-step"><div style="font-size:2.5rem;color:#1a1610;font-family:'Georgia',serif;margin-bottom:0.8rem">02</div><div style="font-size:0.88rem;color:var(--text);margin-bottom:0.4rem">We quote a price</div><div style="font-size:0.75rem;color:#4a4030;line-height:1.6">Final all-in price. Pay upfront to confirm.</div></div>
+    <div style="background:var(--dark3);padding:1.8rem" class="how-step"><div style="font-size:2.5rem;color:#1a1610;font-family:'Georgia',serif;margin-bottom:0.8rem">03</div><div style="font-size:0.88rem;color:var(--text);margin-bottom:0.4rem">We place the order</div><div style="font-size:0.75rem;color:#4a4030;line-height:1.6">Supplier ships to your freight agent in China.</div></div>
+    <div style="background:var(--dark3);padding:1.8rem" class="how-step"><div style="font-size:2.5rem;color:#1a1610;font-family:'Georgia',serif;margin-bottom:0.8rem">04</div><div style="font-size:0.88rem;color:var(--text);margin-bottom:0.4rem">Your agent ships home</div><div style="font-size:0.75rem;color:#4a4030;line-height:1.6"><span style="color:var(--gold);font-style:italic">Our job ends there.</span> Your agent delivers.</div></div>
+  </div>
+
+  <div style="padding:3rem 4vw;text-align:center;position:relative;z-index:2" class="reveal">
+    <button class="btn-gold" onclick="showPage('order')">Place your first order →</button>
+  </div>
+</div>
+
+<!-- ============ PAGE: PRODUCTS ============ -->
+<div class="page" id="page-products">
+  <div class="prod-hero">
+    <div class="sec-label">What we source</div>
+    <h1>Product categories</h1>
+    <p>Browse everything we source from verified Chinese suppliers. Don't see what you need? We source any product — just ask.</p>
+  </div>
+  <div class="cat-tabs" id="prodTabs">
+    <button class="cat-tab active" data-cat="all">All products</button>
+    <button class="cat-tab" data-cat="fashion">Fashion</button>
+    <button class="cat-tab" data-cat="tech">Tech</button>
+    <button class="cat-tab" data-cat="beauty">Beauty</button>
+    <button class="cat-tab" data-cat="wellness">Wellness</button>
+    <button class="cat-tab" data-cat="home">Home</button>
+    <button class="cat-tab" data-cat="other">Other</button>
+  </div>
+  <div class="prod-grid" id="prodGrid">
+    <div class="prod-card" data-cats="all fashion"><div class="prod-icon">👗</div><div class="prod-name">Clothing & Fashion</div><div class="prod-desc">Tops, dresses, jackets, streetwear, formal wear, activewear</div><span class="prod-badge">High demand</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all fashion"><div class="prod-icon">👟</div><div class="prod-name">Shoes & Footwear</div><div class="prod-desc">Sneakers, heels, sandals, boots. Size charts verified before ordering</div><span class="prod-badge">Popular</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all fashion"><div class="prod-icon">👜</div><div class="prod-name">Bags & Accessories</div><div class="prod-desc">Handbags, backpacks, wallets, belts, jewellery, watches</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all fashion"><div class="prod-icon">🧣</div><div class="prod-name">Kids & Baby Wear</div><div class="prod-desc">Clothing and shoes for children of all ages</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all tech"><div class="prod-icon">📱</div><div class="prod-name">Smartphones</div><div class="prod-desc">Android phones, accessories, cases. Verified suppliers only</div><span class="prod-badge">Verified</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all tech"><div class="prod-icon">🎧</div><div class="prod-name">Audio & Gadgets</div><div class="prod-desc">Earbuds, speakers, smartwatches, cables, chargers</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all tech"><div class="prod-icon">💻</div><div class="prod-name">Computers & Tablets</div><div class="prod-desc">Laptops, tablets, accessories, peripherals</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all beauty"><div class="prod-icon">💄</div><div class="prod-name">Skincare & Beauty</div><div class="prod-desc">Serums, moisturisers, makeup, hair care. Full ingredients provided</div><span class="prod-badge">Trending</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all beauty"><div class="prod-icon">🌸</div><div class="prod-name">Perfume & Fragrance</div><div class="prod-desc">Luxury-style perfumes, body sprays, reed diffusers</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all beauty"><div class="prod-icon">💅</div><div class="prod-name">Hair & Nails</div><div class="prod-desc">Hair extensions, wigs, nail supplies, salon tools</div><span class="prod-badge">Hot</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all wellness"><div class="prod-icon">💊</div><div class="prod-name">Supplements</div><div class="prod-desc">Vitamins, protein, health products. Check your country's import rules</div><span class="prod-badge">Check regs</span><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all wellness"><div class="prod-icon">🏋️</div><div class="prod-name">Fitness & Sports</div><div class="prod-desc">Gym equipment, sportswear, yoga gear, outdoor gear</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all home"><div class="prod-icon">🕯️</div><div class="prod-name">Candles & Home Scent</div><div class="prod-desc">Scented candles, diffusers, aromatherapy, home fragrance</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all home"><div class="prod-icon">🛋️</div><div class="prod-name">Homeware & Decor</div><div class="prod-desc">Furniture, kitchen items, bedding, wall art, lighting</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all other"><div class="prod-icon">🚗</div><div class="prod-name">Auto Parts</div><div class="prod-desc">Car accessories, parts, tools, maintenance items</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all other"><div class="prod-icon">🔧</div><div class="prod-name">Tools & Hardware</div><div class="prod-desc">Hand tools, power tools, industrial equipment</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+    <div class="prod-card" data-cats="all other"><div class="prod-icon">🎮</div><div class="prod-name">Toys & Gaming</div><div class="prod-desc">Kids toys, gaming accessories, educational items</div><span class="prod-cta" onclick="showPage('order')">Request this →</span></div>
+  </div>
+  <div style="padding:2rem 4vw">
+    <div class="glass-banner">
+      <div class="glass-icon">+</div>
+      <div class="glass-text"><h3>Need something not listed?</h3><p>We source any product from China. Send us your request and we will find it.</p></div>
+      <button class="glass-btn" onclick="showPage('order')">Request anything</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: HOW IT WORKS ============ -->
+<div class="page" id="page-howitworks">
+  <div class="hiw-hero">
+    <div class="sec-label">The process</div>
+    <h1>How Cut The Middle Man works</h1>
+    <p>A clean, simple model. You bring the product idea. We handle sourcing and delivery to your freight agent in China. Everything after that is your arrangement.</p>
+  </div>
+  <div class="process-flow">
+    <div class="process-step reveal">
+      <div class="step-left"><div class="step-circle">01</div><div class="step-line"></div></div>
+      <div class="step-right">
+        <h3>Send us your product request</h3>
+        <p>Tell us exactly what you want — product name, description, size, colour, quantity, and any reference images or links. Also provide your freight agent's name and address in China. If you don't have a freight agent yet, we can recommend one.</p>
+        <div class="step-note">✦ &nbsp;You can request absolutely any product — we are not limited to the categories listed on our website.</div>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-left"><div class="step-circle">02</div><div class="step-line"></div></div>
+      <div class="step-right">
+        <h3>We source and send you a price</h3>
+        <p>We search our network of verified Chinese suppliers on WeChat and find the best match for your request. Within 24 hours we send you a final all-in price — no hidden fees, no breakdowns. Just the price you pay.</p>
+        <div class="step-note">✦ &nbsp;We never reveal supplier pricing. You receive one clean quote.</div>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-left"><div class="step-circle">03</div><div class="step-line"></div></div>
+      <div class="step-right">
+        <h3>You pay upfront to confirm</h3>
+        <p>Once you're happy with the price, you make full payment before we place the order. We accept Wise, PayPal, and cryptocurrency (USDT). Payment confirms the order — we do not hold reservations.</p>
+        <div class="step-note">✦ &nbsp;All payments are upfront. We do not offer credit or payment plans.</div>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-left"><div class="step-circle">04</div><div class="step-line"></div></div>
+      <div class="step-right">
+        <h3>We place your order with the supplier</h3>
+        <p>Once paid, we contact the supplier and place your order. We instruct them to deliver directly to your freight agent's address in China. You receive an order confirmation with details.</p>
+        <div class="step-note">✦ &nbsp;Typical supplier-to-agent delivery in China takes 3–7 days.</div>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-left"><div class="step-circle">05</div></div>
+      <div class="step-right">
+        <h3>Your freight agent ships it home</h3>
+        <p>Once the goods arrive at your freight agent in China, our job is done. Your agent consolidates your shipment and ships to your country — whether that's Botswana, Nigeria, the UK, or anywhere else. Shipping timelines, customs, and import duties are entirely your arrangement with your agent.</p>
+        <div class="step-note">✦ &nbsp;We bear no responsibility for anything that happens after delivery to your freight agent.</div>
+      </div>
+    </div>
+  </div>
+  <div class="hiw-faq">
+    <div class="sec-label">Common questions</div>
+    <div class="sec-title" style="margin-bottom:1.5rem">FAQ</div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Do I need my own freight agent? <span class="faq-icon">+</span></div><div class="faq-a">Not necessarily. If you don't have one, we can recommend reliable freight agents in China who work with clients across Africa, Europe, and beyond. Just mention it in your request.</div></div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">How long does the whole process take? <span class="faq-icon">+</span></div><div class="faq-a">We respond within 24 hours with a quote. Once you pay, the supplier typically delivers to your agent in China within 3–7 days. Shipping from China to your country depends on your freight agent — typically 2–6 weeks by sea, 1–2 weeks by air.</div></div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">What payment methods do you accept? <span class="faq-icon">+</span></div><div class="faq-a">We accept Wise (excellent for international transfers), PayPal, and USDT cryptocurrency. All payments are upfront before we place any order.</div></div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">What if the wrong product is delivered to my agent? <span class="faq-icon">+</span></div><div class="faq-a">We document every order carefully and only use suppliers with good track records. In the rare case of an error on the supplier's end, we work with them to resolve it. This is why we always ask for detailed product descriptions and images upfront.</div></div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Do you handle customs and import duties? <span class="faq-icon">+</span></div><div class="faq-a">No. Our responsibility ends when the goods reach your freight agent in China. Customs clearance, import duties, and all logistics beyond that point are your responsibility and that of your freight agent.</div></div>
+    <div class="faq-item" onclick="toggleFaq(this)"><div class="faq-q">Can I request any product, even if it's not on your list? <span class="faq-icon">+</span></div><div class="faq-a">Yes — absolutely. Our listed categories are just examples. If it's manufactured in China, we can source it. Auto parts, machinery, furniture, fabrics, industrial goods — send us the request.</div></div>
+  </div>
+  <div style="padding:3rem 4vw;text-align:center;position:relative;z-index:2;border-top:0.5px solid var(--border)">
+    <div class="sec-label" style="text-align:center">Ready to start?</div>
+    <div class="sec-title" style="text-align:center;margin-bottom:1.5rem">Place your first order today</div>
+    <button class="btn-gold" onclick="showPage('order')">Request a product →</button>
+  </div>
+</div>
+
+<!-- ============ PAGE: ORDER ============ -->
+<div class="page" id="page-order">
+  <div class="order-hero">
+    <div class="sec-label">Place an order</div>
+    <h1>Request a product</h1>
+    <p>Fill in your details below. We respond within 24 hours with a price — no obligation until you pay.</p>
+  </div>
+  <div class="order-body">
+    <div class="order-form-wrap">
+      <h2>Product request form</h2>
+      <p>The more detail you provide, the faster and more accurate your quote.</p>
+      <div class="f-grid">
+        <div class="f-group"><label>Full name</label><input type="text" placeholder="Your full name"></div>
+        <div class="f-group"><label>Country</label><input type="text" placeholder="Botswana, Nigeria, UK..."></div>
+        <div class="f-group"><label>WhatsApp number</label><input type="text" placeholder="+267 ..."></div>
+        <div class="f-group"><label>Email address</label><input type="email" placeholder="your@email.com"></div>
+        <div class="f-group f-full"><label>Product category</label>
+          <select>
+            <option value="">Select a category</option>
+            <option>Clothing & fashion</option>
+            <option>Shoes & footwear</option>
+            <option>Bags & accessories</option>
+            <option>Electronics</option>
+            <option>Skincare & beauty</option>
+            <option>Perfume & fragrance</option>
+            <option>Hair & nails</option>
+            <option>Supplements & wellness</option>
+            <option>Fitness & sports</option>
+            <option>Candles & home scent</option>
+            <option>Homeware & decor</option>
+            <option>Auto parts</option>
+            <option>Tools & hardware</option>
+            <option>Toys & gaming</option>
+            <option>Other — describe below</option>
+          </select>
+        </div>
+        <div class="f-group f-full"><label>Product description</label><textarea placeholder="Product name, colour, size, quantity, specifications, any reference links or images you can describe..."></textarea></div>
+        <div class="f-group f-full"><label>Freight agent in China</label><input type="text" placeholder="Agent name and city/address — or write 'I need a recommendation'"></div>
+        <div class="f-group"><label>Quantity</label><input type="text" placeholder="e.g. 10 units, 1 box..."></div>
+        <div class="f-group"><label>Budget (optional)</label><input type="text" placeholder="Approx budget in USD or BWP"></div>
+      </div>
+      <button class="f-submit">Submit request — we'll respond in 24hrs</button>
+    </div>
+    <div class="order-sidebar">
+      <div class="sidebar-card">
+        <h3>Payment methods</h3>
+        <div class="payment-opts">
+          <div class="pay-opt"><span class="pay-icon">💸</span><div><div style="font-size:0.75rem;color:var(--text);margin-bottom:0.1rem">Wise</div><div>Best for international bank transfers</div></div></div>
+          <div class="pay-opt"><span class="pay-icon">🅿️</span><div><div style="font-size:0.75rem;color:var(--text);margin-bottom:0.1rem">PayPal</div><div>Widely accepted globally</div></div></div>
+          <div class="pay-opt"><span class="pay-icon">₮</span><div><div style="font-size:0.75rem;color:var(--text);margin-bottom:0.1rem">USDT (Crypto)</div><div>Fast, borderless payments</div></div></div>
+        </div>
+      </div>
+      <div class="sidebar-card">
+        <h3>What happens next</h3>
+        <div class="sidebar-row"><span class="sidebar-icon">1</span><span>We receive your request and search our supplier network</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">2</span><span>We send you a final price within 24 hours</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">3</span><span>You confirm by making full payment</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">4</span><span>We place the order and supplier delivers to your freight agent</span></div>
+      </div>
+      <div class="sidebar-card">
+        <h3>Important notes</h3>
+        <div class="sidebar-row"><span class="sidebar-icon">✦</span><span>All payments are upfront before any order is placed</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">✦</span><span>Our responsibility ends at your freight agent in China</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">✦</span><span>Customs, duties and onward shipping are your responsibility</span></div>
+        <div class="sidebar-row"><span class="sidebar-icon">✦</span><span>We can recommend freight agents if you don't have one</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: ABOUT ============ -->
+<div class="page" id="page-about">
+  <div class="about-hero">
+    <div>
+      <div class="sec-label">About us</div>
+      <h1>Built to remove the middleman</h1>
+      <p>Cut The Middle Man is a global sourcing agent connecting clients worldwide with verified Chinese suppliers. We do one thing exceptionally well: find what you want, at source price, and get it to your freight agent in China.</p>
+    </div>
+    <div>
+      <p style="font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;line-height:1.9;margin-bottom:1.5rem">We were built on a simple observation: retail shops buy from Chinese suppliers at low prices and sell to you at two, three, sometimes four times that price. We skip that chain entirely.</p>
+      <p style="font-size:clamp(0.85rem,2vw,1rem);color:#665e4e;line-height:1.9">Our clients in Botswana, Nigeria, the UK, Australia and beyond pay a sourcing fee — and still save significantly compared to local retail prices. That's the model. That's the advantage.</p>
+    </div>
+  </div>
+  <div class="section reveal">
+    <div class="sec-label">The model</div>
+    <div class="sec-title">Why it works</div>
+    <div class="sec-sub">Three structural advantages that protect our clients and keep our operation lean.</div>
+    <div class="about-model">
+      <div class="model-card"><div class="model-num">01</div><div class="model-title">No importing</div><div class="model-desc">We never bring goods into any country. Delivery ends at your freight agent in China. Customs, duties, and import compliance are entirely your responsibility — keeping our operation clean and yours transparent.</div></div>
+      <div class="model-card"><div class="model-num">02</div><div class="model-title">No stock risk</div><div class="model-desc">We never hold inventory. Every order is placed only after you pay, against a specific request. No warehousing costs, no unsold stock — which means our pricing stays lean.</div></div>
+      <div class="model-card"><div class="model-num">03</div><div class="model-title">Verified suppliers</div><div class="model-desc">All our suppliers are managed via WeChat and have proven track records. We don't use platforms blindly — we maintain real relationships with people who deliver reliably.</div></div>
+    </div>
+  </div>
+  <div class="about-values reveal">
+    <div class="sec-label">Our principles</div>
+    <div class="sec-title">How we operate</div>
+    <div class="values-grid">
+      <div class="value-item"><span class="val-icon">✦</span><div><div class="val-title">Transparency on terms</div><div class="val-desc">We are clear about what we do and don't cover. Our responsibility ends at your freight agent — and we tell every client that upfront.</div></div></div>
+      <div class="value-item"><span class="val-icon">✦</span><div><div class="val-title">Upfront payment only</div><div class="val-desc">We do not offer credit. Every order is paid in full before we source it. This protects both sides.</div></div></div>
+      <div class="value-item"><span class="val-icon">✦</span><div><div class="val-title">Any product, any country</div><div class="val-desc">Our model is deliberately category-agnostic and geography-agnostic. If it's in China and you have a freight agent, we can source it.</div></div></div>
+      <div class="value-item"><span class="val-icon">✦</span><div><div class="val-title">Privacy by design</div><div class="val-desc">We never reveal supplier pricing or supplier identities. Our sourcing network is our business advantage — and yours, because it keeps prices low.</div></div></div>
+    </div>
+  </div>
+  <div style="padding:3rem 4vw;text-align:center;border-top:0.5px solid var(--border);position:relative;z-index:2" class="reveal">
+    <div class="sec-title" style="margin-bottom:1.5rem">Ready to source your first product?</div>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn-gold" onclick="showPage('order')">Place an order</button>
+      <button class="btn-out" onclick="showPage('contact')">Get in touch</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: TRACK ============ -->
+<div class="page" id="page-track">
+  <div class="track-body">
+    <div class="sec-label">Order status</div>
+    <h1>Track your order</h1>
+    <p>Enter your order reference number below to check the status of your request. Your reference number was sent to you via WhatsApp or email when your order was confirmed.</p>
+    <div class="track-box">
+      <h3>Enter order reference</h3>
+      <div class="track-input-row">
+        <input type="text" placeholder="e.g. CTMM-2026-0042" id="trackInput">
+        <button class="track-btn" onclick="checkTracking()">Check status</button>
+      </div>
+      <div id="trackResult" style="margin-top:1.5rem;display:none">
+        <div class="track-info">
+          <div class="track-info-item"><span class="track-icon">✦</span><div><div class="track-label">Order status</div><div class="track-val" id="trackStatus">Processing</div></div></div>
+          <div class="track-info-item"><span class="track-icon">✦</span><div><div class="track-label">Stage</div><div class="track-val" id="trackStage">Supplier confirmed — preparing shipment</div></div></div>
+          <div class="track-info-item"><span class="track-icon">✦</span><div><div class="track-label">Next step</div><div class="track-val" id="trackNext">Expected at your freight agent within 3–5 days</div></div></div>
+        </div>
+        <div class="step-note" style="margin-top:1rem">For detailed updates, contact us on WhatsApp with your order reference.</div>
+      </div>
+    </div>
+    <div style="margin-top:2.5rem">
+      <div class="sec-label">Order stages</div>
+      <div style="border:0.5px solid var(--border);margin-top:1rem">
+        <div class="track-info-item"><span class="track-icon">1</span><div><div class="track-label">Request received</div><div class="track-val">We've received your product request and are reviewing it</div></div></div>
+        <div class="track-info-item"><span class="track-icon">2</span><div><div class="track-label">Quote sent</div><div class="track-val">We've sent you a price — awaiting your confirmation and payment</div></div></div>
+        <div class="track-info-item"><span class="track-icon">3</span><div><div class="track-label">Payment confirmed</div><div class="track-val">Payment received. Order is being placed with the supplier</div></div></div>
+        <div class="track-info-item"><span class="track-icon">4</span><div><div class="track-label">Order placed</div><div class="track-val">Supplier confirmed. Product is being prepared for shipment</div></div></div>
+        <div class="track-info-item" style="border-bottom:none"><span class="track-icon">5</span><div><div class="track-label">Delivered to freight agent</div><div class="track-val">Product arrived at your freight agent in China. Our job is done.</div></div></div>
+      </div>
+    </div>
+    <div style="margin-top:2rem">
+      <button class="btn-out" onclick="showPage('contact')">Contact us about an order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: CONTACT ============ -->
+<div class="page" id="page-contact">
+  <div class="contact-body">
+    <div class="contact-info">
+      <div class="sec-label">Get in touch</div>
+      <h1>Contact us</h1>
+      <p>We respond to all enquiries within 24 hours. For the fastest response, reach us on WhatsApp.</p>
+      <div class="contact-method"><div class="cm-icon">📱</div><div><div class="cm-label">WhatsApp</div><div class="cm-value">+267 XXX XXXX</div></div></div>
+      <div class="contact-method"><div class="cm-icon">✉️</div><div><div class="cm-label">Email</div><div class="cm-value">hello@cutthemiddleman.com</div></div></div>
+      <div class="contact-method"><div class="cm-icon">🌍</div><div><div class="cm-label">Based in</div><div class="cm-value">Gaborone, Botswana — serving clients globally</div></div></div>
+      <div class="contact-method"><div class="cm-icon">🕐</div><div><div class="cm-label">Response time</div><div class="cm-value">Within 24 hours on all enquiries</div></div></div>
+    </div>
+    <div class="contact-form-wrap">
+      <h2>Send us a message</h2>
+      <p>For product requests, please use the <span style="color:var(--gold);cursor:none" onclick="showPage('order')">order page</span> instead.</p>
+      <div class="f-grid" style="grid-template-columns:1fr">
+        <div class="f-group"><label>Your name</label><input type="text" placeholder="Full name"></div>
+        <div class="f-group"><label>WhatsApp / email</label><input type="text" placeholder="How can we reach you?"></div>
+        <div class="f-group"><label>Country</label><input type="text" placeholder="Your country"></div>
+        <div class="f-group"><label>Subject</label>
+          <select>
+            <option>General enquiry</option>
+            <option>Question about an order</option>
+            <option>Freight agent recommendation</option>
+            <option>Partnership / business</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="f-group"><label>Message</label><textarea placeholder="Your message..."></textarea></div>
+      </div>
+      <button class="f-submit">Send message</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER (shared) -->
+<footer id="siteFooter">
+  <div class="foot-top">
+    <div>
+      <div class="f-logo">Cut The <span>Middle Man</span></div>
+      <div class="f-copy">Global sourcing agent · China to anywhere · Est. 2026</div>
+    </div>
+    <div class="foot-links">
+      <a href="#" onclick="showPage('landing');return false">Home</a>
+      <a href="#" onclick="showPage('products');return false">Products</a>
+      <a href="#" onclick="showPage('howitworks');return false">How it works</a>
+      <a href="#" onclick="showPage('about');return false">About</a>
+      <a href="#" onclick="showPage('order');return false">Order</a>
+      <a href="#" onclick="showPage('track');return false">Track</a>
+      <a href="#" onclick="showPage('contact');return false">Contact</a>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div class="f-bottom-copy">© 2026 Cut The Middle Man. All rights reserved.</div>
+    <div class="f-contact"><a href="#">+267 XXX XXXX</a> &nbsp;·&nbsp; <a href="#">hello@cutthemiddleman.com</a></div>
+  </div>
+</footer>
+
+<script>
+const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring');
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  setTimeout(()=>{ring.style.left=mx+'px';ring.style.top=my+'px'},60);
+});
+document.addEventListener('mousedown',()=>cur.style.transform='translate(-50%,-50%) scale(0.7)');
+document.addEventListener('mouseup',()=>cur.style.transform='translate(-50%,-50%) scale(1)');
+
+const pc=document.getElementById('pcanvas');
+const pctx=pc.getContext('2d');
+let pw,ph,parts=[];
+function rsz(){pw=pc.width=window.innerWidth;ph=pc.height=window.innerHeight}
+rsz();window.addEventListener('resize',rsz);
+for(let i=0;i<70;i++)parts.push({x:Math.random()*1800,y:Math.random()*1200,vx:(Math.random()-0.5)*0.28,vy:(Math.random()-0.5)*0.28,r:Math.random()*1.4+0.3,a:Math.random()*0.35+0.05});
+function ap(){pctx.clearRect(0,0,pw,ph);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=pw;if(p.x>pw)p.x=0;if(p.y<0)p.y=ph;if(p.y>ph)p.y=0;pctx.beginPath();pctx.arc(p.x,p.y,p.r,0,Math.PI*2);pctx.fillStyle=`rgba(201,168,76,${p.a})`;pctx.fill()});requestAnimationFrame(ap)}
+ap();
+
+const gc=document.getElementById('globe');
+const gx=gc.getContext('2d');
+const GR=112,gcx=125,gcy=125;let ga=0;
+const conts=[{lat:20,lng:10,r:36},{lat:5,lng:25,r:26},{lat:-20,lng:25,r:28},{lat:50,lng:15,r:38},{lat:55,lng:80,r:46},{lat:35,lng:105,r:42},{lat:20,lng:-100,r:32},{lat:45,lng:-100,r:38},{lat:-20,lng:-55,r:28},{lat:-25,lng:135,r:26},{lat:65,lng:25,r:24}];
+const gdots=[];
+for(let la=-80;la<=80;la+=6){for(let ln=-180;ln<=180;ln+=7){let ol=false;for(const c of conts){const dl=la-c.lat,dn=ln-c.lng;if(Math.sqrt(dl*dl+dn*dn)<c.r){ol=true;break}}gdots.push({lat:la*Math.PI/180,lng:ln*Math.PI/180,land:ol})}}
+function gproj(la,ln,rot){const x=Math.cos(la)*Math.sin(ln+rot),y=Math.sin(la),z=Math.cos(la)*Math.cos(ln+rot);return{x:gcx+GR*x,y:gcy-GR*y,z}}
+function dg(){gx.clearRect(0,0,250,250);gx.beginPath();gx.arc(gcx,gcy,GR,0,Math.PI*2);gx.fillStyle='#0a0906';gx.fill();gx.strokeStyle='#2a2318';gx.lineWidth=0.5;gx.stroke();
+gdots.forEach(d=>{const p=gproj(d.lat,d.lng,ga);if(p.z<0)return;const al=0.3+0.7*p.z;gx.beginPath();gx.arc(p.x,p.y,d.land?1.8:0.8,0,Math.PI*2);gx.fillStyle=d.land?`rgba(201,168,76,${al*0.85})`:`rgba(42,35,24,${al})`;gx.fill()});
+for(let lg=-180;lg<180;lg+=30){gx.beginPath();let f=true;for(let lt=-80;lt<=80;lt+=4){const p=gproj(lt*Math.PI/180,lg*Math.PI/180,ga);if(p.z<0){f=true;continue}if(f){gx.moveTo(p.x,p.y);f=false}else gx.lineTo(p.x,p.y)}gx.strokeStyle='rgba(42,35,24,0.3)';gx.lineWidth=0.3;gx.stroke()}
+ga+=0.004;requestAnimationFrame(dg)}
+dg();
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('[data-page]').forEach(a=>{a.classList.toggle('active',a.dataset.page===id)});
+  window.scrollTo({top:0,behavior:'smooth'});
+  initReveal();
+  if(id==='landing'){
+    setTimeout(()=>{
+      document.getElementById('eyebrow').classList.add('show');
+      document.querySelectorAll('.kw').forEach(w=>w.classList.add('show'));
+      document.getElementById('herop').classList.add('show');
+      document.getElementById('herobtns').classList.add('show');
+    },200);
+  }
+}
+
+function toggleMenu(){
+  const m=document.getElementById('mobileMenu');
+  m.classList.toggle('open');
+}
+
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('show');
+      e.target.querySelectorAll('[data-target]').forEach(n=>{
+        const tgt=parseInt(n.dataset.target),suf=n.dataset.suffix||'';
+        let cur2=0;const step=tgt/60;
+        const t=setInterval(()=>{cur2=Math.min(cur2+step,tgt);n.textContent=Math.round(cur2)+suf;if(cur2>=tgt)clearInterval(t)},16);
+      });
+    }
+  });
+},{threshold:0.1});
+
+function initReveal(){
+  document.querySelectorAll('.reveal:not(.show)').forEach(el=>obs.observe(el));
+}
+
+setTimeout(()=>{
+  document.getElementById('eyebrow').classList.add('show');
+  document.querySelectorAll('.kw').forEach(w=>w.classList.add('show'));
+  document.getElementById('herop').classList.add('show');
+  document.getElementById('herobtns').classList.add('show');
+  initReveal();
+},300);
+
+document.querySelectorAll('#prodTabs .cat-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('#prodTabs .cat-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const cat=tab.dataset.cat;
+    document.querySelectorAll('#prodGrid .prod-card').forEach(card=>{
+      card.style.display=(card.dataset.cats||'').includes(cat)?'flex':'none';
+    });
+  });
+});
+
+function toggleFaq(el){
+  el.classList.toggle('open');
+}
+
+function checkTracking(){
+  const val=document.getElementById('trackInput').value.trim();
+  if(!val){alert('Please enter your order reference number.');return;}
+  document.getElementById('trackResult').style.display='block';
+  document.getElementById('trackStatus').textContent='✦ Order confirmed';
+  document.getElementById('trackStage').textContent='Supplier notified — preparing shipment to your freight agent';
+  document.getElementById('trackNext').textContent='Expected at your freight agent in China within 3–5 business days';
+}
+
+document.getElementById('modeBtn').addEventListener('click',()=>{
+  document.body.classList.toggle('light');
+  document.getElementById('modeBtn').textContent=document.body.classList.contains('light')?'☾':'☀';
+});
+</script>
+</body>
+</html>
